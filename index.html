@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2557">
+  <meta name="description" content="Offline-first tuition class tracker for Sri Lankan teachers: student registration, daily attendance, and monthly class fees.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Class Tracker">
+
+  <!-- Apply saved theme before first paint to prevent flash -->
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('classTrackerTheme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <title>පන්ති සටහන් | Class Tracker</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+  <!-- Google Fonts: Noto Sans Sinhala & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Noto Sans Sinhala"', '"Inter"', 'system-ui', '-apple-system', 'sans-serif']
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="bg-slate-200 text-slate-900 antialiased selection:bg-blue-100">
+  <!-- App Shell (Centered max-w-[480px] on desktop, full-screen on mobile) -->
+  <div id="app-shell" class="app-shell mx-auto max-w-[480px] min-h-screen bg-slate-50 shadow-2xl relative flex flex-col">
+
+    <!-- Top App Bar (Dark Blue Theme) -->
+    <header class="app-header sticky top-0 z-30 text-white shadow-md safe-top">
+      <div class="px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center shrink-0 border border-white/20">
+            <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-bold leading-tight truncate text-white">පන්ති සටහන් <span class="font-medium text-blue-200 text-xs">Class Tracker</span></h1>
+            <p id="header-subtitle" class="text-[11px] text-blue-100/90 leading-tight truncate">පැමිණීම සටහන් කිරීම • Attendance</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="offline-badge" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-100 text-[11px] font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+            Offline
+          </span>
+          <button id="install-app-btn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white text-blue-900 text-xs font-bold shadow-sm active:scale-95 transition">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+            </svg>
+            Install
+          </button>
+          <button id="theme-toggle-btn" type="button" aria-label="Toggle Dark Mode" title="Light / Dark Mode" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center active:scale-95 transition shrink-0">
+            <!-- Moon Icon (shown in Light Mode to switch to Dark) -->
+            <svg id="theme-icon-moon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+            </svg>
+            <!-- Sun Icon (shown in Dark Mode to switch to Light) -->
+            <svg id="theme-icon-sun" class="w-5 h-5 hidden text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-3.5 pt-3.5 pb-24 space-y-3.5">
+
+      <!-- ========================================================= -->
+      <!-- TAB 1: ATTENDANCE (පැමිණීම)                                -->
+      <!-- ========================================================= -->
+      <section id="tab-attendance" class="tab-panel space-y-3.5" role="tabpanel" aria-labelledby="nav-attendance">
+        <!-- Live Summary Banner -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div>
+              <p class="text-xs font-medium text-slate-500">අද පැමිණීම • Attendance Summary</p>
+              <p id="attendance-summary-text" class="text-lg font-extrabold text-slate-900 mt-0.5">
+                පැමිණි: <span class="text-emerald-600">0</span> / මුළු: <span>0</span>
+              </p>
+            </div>
+            <div class="text-right">
+              <span id="attendance-percent-badge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700">0%</span>
+              <p id="attendance-absent-sub" class="text-[11px] text-rose-600 font-medium mt-1">Absent: 0</p>
+            </div>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="attendance-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Date Picker, Batch Filter & Quick Actions -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="attendance-date" class="text-xs font-semibold text-slate-600">දිනය • Date</label>
+              <button id="attendance-today-btn" type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-700 active:scale-95 transition">
+                අද දිනය • Today
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="attendance-prev-day" type="button" aria-label="Previous day" class="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-slate-100 transition shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                </svg>
+              </button>
+              <input id="attendance-date" type="date" class="flex-1 h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+              <button id="attendance-next-day" type="button" aria-label="Next day" class="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-slate-100 transition shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <div>
+              <label for="attendance-batch-filter" class="block text-xs font-semibold text-slate-600 mb-1">පන්තිය තෝරන්න • Filter by Batch</label>
+              <select id="attendance-batch-filter" class="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                <option value="ALL">සියලුම පන්ති • All Batches</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="mark-all-present-btn" type="button" class="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span>සැම දෙනාම පැමිණ ඇත • Mark All Present</span>
+              </button>
+              <button id="clear-attendance-btn" type="button" title="Reset day attendance" aria-label="Clear attendance for current view" class="h-[46px] px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs font-semibold active:scale-95 transition shrink-0">
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Attendance Student List -->
+        <div id="attendance-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: MONTHLY FEES (පන්ති ගාස්තු / ගාස්තු)                -->
+      <!-- ========================================================= -->
+      <section id="tab-fees" class="tab-panel hidden space-y-3.5" role="tabpanel" aria-labelledby="nav-fees">
+        <!-- Month Selector & Default Fee Setting -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
+          <div>
+            <label for="fees-month" class="block text-xs font-semibold text-slate-600 mb-1.5">මාසය • Select Month</label>
+            <div class="flex items-center gap-1.5">
+              <button id="fees-prev-month" type="button" aria-label="Previous month" class="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-slate-100 transition shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                </svg>
+              </button>
+              <input id="fees-month" type="month" class="flex-1 h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+              <button id="fees-next-month" type="button" aria-label="Next month" class="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-slate-100 transition shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="default-fee-input" class="block text-xs font-semibold text-slate-600 mb-1">මාසික ගාස්තුව • Default Fee (LKR)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rs.</span>
+                <input id="default-fee-input" type="number" min="0" step="100" inputmode="numeric" class="w-full h-11 pl-10 pr-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" placeholder="2500">
+              </div>
+            </div>
+            <div>
+              <label for="fees-batch-filter" class="block text-xs font-semibold text-slate-600 mb-1">පන්තිය • Batch</label>
+              <select id="fees-batch-filter" class="w-full h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                <option value="ALL">All Batches</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Status Filter Pills -->
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button type="button" data-fee-filter="ALL" class="fee-filter-btn flex-1 py-2 rounded-lg text-xs font-bold transition bg-white text-blue-700 shadow-sm">
+              සියල්ල • All
+            </button>
+            <button type="button" data-fee-filter="UNPAID" class="fee-filter-btn flex-1 py-2 rounded-lg text-xs font-bold transition text-slate-600">
+              නොගෙවූ • Unpaid
+            </button>
+            <button type="button" data-fee-filter="PAID" class="fee-filter-btn flex-1 py-2 rounded-lg text-xs font-bold transition text-slate-600">
+              ගෙවූ • Paid
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Monthly Fee Summary Strip -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500 truncate">මුළු ආදායම</p>
+            <p id="fees-summary-total" class="text-sm font-extrabold text-emerald-700 mt-0.5 truncate">Rs. 0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500 truncate">ගෙවූ • Paid</p>
+            <p id="fees-summary-paid" class="text-base font-extrabold text-emerald-600 mt-0.5">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500 truncate">නොගෙවූ • Unpaid</p>
+            <p id="fees-summary-unpaid" class="text-base font-extrabold text-rose-600 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <!-- Fees Student List -->
+        <div id="fees-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: STUDENTS (සිසුන්)                                   -->
+      <!-- ========================================================= -->
+      <section id="tab-students" class="tab-panel hidden space-y-3.5" role="tabpanel" aria-labelledby="nav-students">
+        <!-- Add Student Registration Form Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <button id="toggle-add-form-btn" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left bg-blue-50/70 border-b border-blue-100/80">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+              </span>
+              <div>
+                <h2 class="text-sm font-bold text-slate-900 leading-tight">නව සිසුවෙකු එකතු කරන්න</h2>
+                <p class="text-[11px] text-slate-500 leading-tight">Register New Student</p>
+              </div>
+            </div>
+            <svg id="toggle-add-form-icon" class="w-5 h-5 text-slate-500 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+
+          <form id="add-student-form" class="p-4 space-y-3">
+            <div>
+              <label for="student-name" class="block text-xs font-semibold text-slate-700 mb-1">
+                සිසුවාගේ නම • Student Name <span class="text-rose-500">*</span>
+              </label>
+              <input id="student-name" name="name" type="text" required autocomplete="off" placeholder="උදා: කසුන් පෙරේරා / Kasun Perera" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+            </div>
+
+            <div>
+              <label for="student-parent-phone" class="block text-xs font-semibold text-slate-700 mb-1">
+                දෙමාපියන්ගේ WhatsApp අංකය (Parent's WhatsApp - Required) <span class="text-rose-500">*</span>
+              </label>
+              <input id="student-parent-phone" name="parentPhone" type="tel" required inputmode="tel" autocomplete="off" placeholder="077 123 4567" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <label for="student-phone" class="block text-xs font-semibold text-slate-700">
+                  සිසුවාගේ දුරකථන අංකය (Student's Phone - Optional)
+                </label>
+              </div>
+              <input id="student-phone" name="studentPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="071 987 6543 (Optional)" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+              <label for="same-as-parent-checkbox" class="inline-flex items-center gap-2 pt-0.5 cursor-pointer select-none">
+                <input id="same-as-parent-checkbox" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                <span class="text-xs font-medium text-slate-600">දෙමාපියන්ගේ අංකයමයි (Same as Parent)</span>
+              </label>
+            </div>
+
+            <div>
+              <label for="student-batch" class="block text-xs font-semibold text-slate-700 mb-1">
+                පන්තිය / කණ්ඩායම • Batch / Grade
+              </label>
+              <input id="student-batch" name="batch" type="text" list="batch-suggestions" value="2027 Grade 10" placeholder="2027 Grade 10" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+              <datalist id="batch-suggestions"></datalist>
+            </div>
+
+            <button type="submit" class="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+              </svg>
+              <span>සිසුවා ලියාපදිංචි කරන්න • Add Student</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">ලියාපදිංචි සිසුන් • Registered Students</h2>
+            <span id="students-count-badge" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">0</span>
+          </div>
+
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input id="student-search-input" type="search" placeholder="නම, දුරකථනය හෝ පන්තිය සොයන්න • Search..." class="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+          </div>
+
+          <select id="students-batch-filter" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+            <option value="ALL">සියලුම පන්ති • All Batches</option>
+          </select>
+        </div>
+
+        <!-- Students List -->
+        <div id="students-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: PAST MONTHS HISTORY & BACKUP (පසුගිය වාර්තා / වාර්තා) -->
+      <!-- ========================================================= -->
+      <section id="tab-history" class="tab-panel hidden space-y-3.5" role="tabpanel" aria-labelledby="nav-history">
+        <!-- Month Selector & Batch Filter -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
+          <div>
+            <label for="history-month" class="block text-xs font-semibold text-slate-600 mb-1.5">වාර්තා මාසය • Inspect Month</label>
+            <div class="flex items-center gap-1.5">
+              <button id="history-prev-month" type="button" aria-label="Previous month" class="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-slate-100 transition shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                </svg>
+              </button>
+              <input id="history-month" type="month" class="flex-1 h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+              <button id="history-next-month" type="button" aria-label="Next month" class="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-slate-100 transition shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="history-batch-filter" class="block text-xs font-semibold text-slate-600 mb-1">පන්තිය • Filter by Batch</label>
+            <select id="history-batch-filter" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+              <option value="ALL">සියලුම පන්ති • All Batches</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 4 Summary Cards (2x2 Grid) -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-gradient-to-br from-emerald-600 to-emerald-700 text-white rounded-2xl p-3.5 shadow-sm">
+            <p class="text-[11px] font-medium text-emerald-100">මුළු ආදායම • Collected</p>
+            <p id="history-total-collected" class="text-lg font-extrabold mt-1 truncate">Rs. 0</p>
+          </div>
+
+          <div class="bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-2xl p-3.5 shadow-sm">
+            <p class="text-[11px] font-medium text-blue-100">පැවති පන්ති දින • Class Days</p>
+            <p id="history-class-days" class="text-lg font-extrabold mt-1">0</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">ගෙවූ සිසුන් • Paid</p>
+            <p id="history-paid-count" class="text-xl font-extrabold text-emerald-600 mt-0.5">0</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 border border-rose-200 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">නොගෙවූ සිසුන් • Unpaid</p>
+            <p id="history-unpaid-count" class="text-xl font-extrabold text-rose-600 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <!-- Daily Attendance Comparison Chart Card (Phase 3) -->
+        <div id="history-chart-card" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold text-slate-900 leading-snug">දින අනුව පැමිණීම සංසන්දනය</h2>
+              <p class="text-[11px] text-slate-500 leading-tight">Daily Attendance Comparison</p>
+            </div>
+            <span id="history-avg-badge" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100 text-xs font-extrabold">
+              සාමාන්‍යය: --
+            </span>
+          </div>
+
+          <!-- Chart Legend -->
+          <div id="history-chart-legend" class="flex items-center justify-between gap-2 flex-wrap text-[11px] font-semibold text-slate-600 pb-1 border-b border-slate-100">
+            <div class="flex items-center gap-3.5">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                <span>පැමිණි (Present)</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>
+                <span>නොපැමිණි (Absent)</span>
+              </span>
+            </div>
+            <span class="text-[10px] font-medium text-slate-400">Tap a bar for details</span>
+          </div>
+
+          <!-- Scrollable Vertical Bar Chart Container -->
+          <div id="history-chart-container" class="chart-scroll-area flex items-end gap-2 overflow-x-auto pb-1 pt-1"></div>
+
+          <!-- Interactive Day Inspector Box (Shown on bar tap) -->
+          <div id="history-day-inspector" class="hidden rounded-xl bg-slate-50 border border-blue-200 p-3 space-y-2"></div>
+        </div>
+
+        <!-- Detailed Student Breakdown -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-slate-800">සිසුන්ගේ මාසික වාර්තාව • Monthly Breakdown</h2>
+            <span id="history-month-label" class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full"></span>
+          </div>
+          <div id="history-breakdown-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Class Settings Section -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">පන්ති සැකසුම් • Class Settings</h2>
+            <p class="text-xs text-slate-500 mt-0.5">WhatsApp ලදුපත් සහ පැමිණීම් පණිවිඩවල පෙන්වන පන්තියේ නම.</p>
+          </div>
+          <div>
+            <label for="class-name-input" class="block text-xs font-semibold text-slate-700 mb-1">
+              පන්තියේ නම (Class Name)
+            </label>
+            <input id="class-name-input" type="text" placeholder="Grade 10 ICT Class" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+          </div>
+        </div>
+
+        <!-- Backup & Restore Section -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">දත්ත බැකප් සහ ප්‍රතිසාධනය • Backup &amp; Restore</h2>
+            <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+              ඔබගේ සියලුම දත්ත JSON ගොනුවක් ලෙස බාගෙන Google Drive හෝ WhatsApp හරහා සුරක්ෂිතව තබා ගන්න.
+              <span class="block mt-0.5">Export your data as a .json file to safely back up to Google Drive or WhatsApp.</span>
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="export-backup-btn" type="button" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+              </svg>
+              <span>Export Backup (.json)</span>
+            </button>
+
+            <button id="import-backup-btn" type="button" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold active:scale-[0.98] transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5m0 0L7 8m5-5v12"/>
+              </svg>
+              <span>Import Backup (.json)</span>
+            </button>
+          </div>
+          <input id="import-backup-file" type="file" accept=".json,application/json" class="hidden">
+        </div>
+
+        <!-- About & Official ICT Unit Branding Section -->
+        <div id="history-about-card" class="branding-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 text-center space-y-2.5">
+          <div class="flex items-center justify-center">
+            <img
+              src="./icons/phantom-zero-logo.png"
+              alt="Phantom Zero Logo"
+              width="36"
+              height="36"
+              class="w-9 h-9 rounded-xl object-cover shadow-sm border border-slate-200/80"
+              onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+            >
+            <span class="hidden w-9 h-9 rounded-xl bg-gradient-to-br from-[#0b193c] to-[#1e3a8a] text-cyan-300 flex items-center justify-center shadow-sm border border-blue-400/30" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+              </svg>
+            </span>
+          </div>
+          <div class="space-y-0.5">
+            <p class="text-[11px] font-medium text-slate-500">Created by Phantom Zero</p>
+            <p class="text-xs font-extrabold text-slate-900 leading-snug">ICT &amp; Innovation Unit - B/Maussagolla Maha Vidyalaya</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Official ICT Unit Branding Footer (Visible at bottom of scrollable content above bottom nav) -->
+      <footer id="app-branding-footer" class="branding-card bg-white rounded-2xl px-4 py-3.5 shadow-sm border border-slate-200/80 text-center">
+        <div class="flex flex-col items-center justify-center gap-2">
+          <div class="flex items-center justify-center">
+            <img
+              src="./icons/phantom-zero-logo.png"
+              alt="Phantom Zero Logo"
+              width="36"
+              height="36"
+              class="w-9 h-9 rounded-xl object-cover shadow-sm border border-slate-200/80"
+              onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+            >
+            <span class="hidden w-9 h-9 rounded-xl bg-gradient-to-br from-[#0b193c] to-[#1e3a8a] text-cyan-300 flex items-center justify-center shadow-sm border border-blue-400/30" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+              </svg>
+            </span>
+          </div>
+          <div class="space-y-0.5">
+            <p class="text-[11px] font-medium text-slate-500">Created by Phantom Zero</p>
+            <p class="text-xs font-extrabold text-slate-900 leading-snug">ICT &amp; Innovation Unit - B/Maussagolla Maha Vidyalaya</p>
+          </div>
+        </div>
+      </footer>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar (4 Native-Feel Tabs) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] safe-bottom" role="tablist" aria-label="Main navigation">
+      <div class="grid grid-cols-4 px-1.5 pt-1.5 pb-1.5">
+        <button id="nav-attendance" type="button" role="tab" aria-selected="true" data-tab="attendance" class="nav-btn active flex flex-col items-center justify-center py-1 rounded-xl transition">
+          <span class="nav-pill w-14 h-7 rounded-full flex items-center justify-center mb-0.5 transition">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+            </svg>
+          </span>
+          <span class="text-[11px] font-bold leading-tight">පැමිණීම</span>
+          <span class="text-[9px] font-medium opacity-75 leading-tight">Attendance</span>
+        </button>
+
+        <button id="nav-fees" type="button" role="tab" aria-selected="false" data-tab="fees" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl transition">
+          <span class="nav-pill w-14 h-7 rounded-full flex items-center justify-center mb-0.5 transition">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+          </span>
+          <span class="text-[11px] font-bold leading-tight">ගාස්තු</span>
+          <span class="text-[9px] font-medium opacity-75 leading-tight">Fees</span>
+        </button>
+
+        <button id="nav-students" type="button" role="tab" aria-selected="false" data-tab="students" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl transition">
+          <span class="nav-pill w-14 h-7 rounded-full flex items-center justify-center mb-0.5 transition">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+          </span>
+          <span class="text-[11px] font-bold leading-tight">සිසුන්</span>
+          <span class="text-[9px] font-medium opacity-75 leading-tight">Students</span>
+        </button>
+
+        <button id="nav-history" type="button" role="tab" aria-selected="false" data-tab="history" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl transition">
+          <span class="nav-pill w-14 h-7 rounded-full flex items-center justify-center mb-0.5 transition">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+          </span>
+          <span class="text-[11px] font-bold leading-tight">වාර්තා</span>
+          <span class="text-[9px] font-medium opacity-75 leading-tight">History</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" role="status" aria-live="polite" class="toast fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[440px] pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+      <div id="toast-inner" class="bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center justify-between gap-3">
+        <span id="toast-message"></span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- EDIT STUDENT MODAL (Bottom Sheet)                         -->
+  <!-- ========================================================= -->
+  <div id="edit-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" aria-modal="true" role="dialog" aria-labelledby="edit-modal-title">
+    <div class="modal-sheet w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="edit-modal-title" class="text-base font-bold text-slate-900">සිසු විස්තර සංස්කරණය</h3>
+          <p class="text-xs text-slate-500">Edit Student Details</p>
+        </div>
+        <button id="edit-modal-close" type="button" aria-label="Close" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="edit-student-form" class="space-y-3">
+        <input id="edit-student-id" type="hidden">
+        <div>
+          <label for="edit-student-name" class="block text-xs font-semibold text-slate-700 mb-1">සිසුවාගේ නම • Student Name</label>
+          <input id="edit-student-name" type="text" required class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+        </div>
+        <div>
+          <label for="edit-student-parent-phone" class="block text-xs font-semibold text-slate-700 mb-1">
+            දෙමාපියන්ගේ WhatsApp අංකය (Parent's WhatsApp - Required) <span class="text-rose-500">*</span>
+          </label>
+          <input id="edit-student-parent-phone" type="tel" required inputmode="tel" placeholder="077 123 4567" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+        </div>
+        <div class="space-y-1.5">
+          <label for="edit-student-phone" class="block text-xs font-semibold text-slate-700">
+            සිසුවාගේ දුරකථන අංකය (Student's Phone - Optional)
+          </label>
+          <input id="edit-student-phone" type="tel" inputmode="tel" placeholder="071 987 6543 (Optional)" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+          <label for="edit-same-as-parent-checkbox" class="inline-flex items-center gap-2 pt-0.5 cursor-pointer select-none">
+            <input id="edit-same-as-parent-checkbox" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+            <span class="text-xs font-medium text-slate-600">දෙමාපියන්ගේ අංකයමයි (Same as Parent)</span>
+          </label>
+        </div>
+        <div>
+          <label for="edit-student-batch" class="block text-xs font-semibold text-slate-700 mb-1">පන්තිය / කණ්ඩායම • Batch / Grade</label>
+          <input id="edit-student-batch" type="text" list="batch-suggestions" required class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <button id="edit-modal-cancel" type="button" class="h-12 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold active:scale-95 transition">
+            අවලංගු • Cancel
+          </button>
+          <button type="submit" class="h-12 rounded-xl bg-blue-600 text-white text-sm font-bold shadow-sm active:scale-95 transition">
+            සුරකින්න • Save
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- CONFIRMATION MODAL (Delete / Import / Reset)              -->
+  <!-- ========================================================= -->
+  <div id="confirm-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" aria-modal="true" role="dialog" aria-labelledby="confirm-modal-title">
+    <div class="modal-sheet w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="space-y-1">
+        <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">තහවුරු කරන්න • Confirm</h3>
+        <p id="confirm-modal-message" class="text-sm text-slate-600 leading-relaxed"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="confirm-modal-cancel" type="button" class="h-12 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold active:scale-95 transition">
+          නැත • Cancel
+        </button>
+        <button id="confirm-modal-ok" type="button" class="h-12 rounded-xl bg-rose-600 text-white text-sm font-bold shadow-sm active:scale-95 transition">
+          ඔව් • Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

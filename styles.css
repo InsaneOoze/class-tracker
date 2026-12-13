@@ -1,0 +1,438 @@
+/* ==========================================================
+   Class Tracker (පන්ති සටහන්) - Mobile-First Native Styles
+   Dark Blue Header + Smooth Light/Dark Mode + Offline Chart
+   ========================================================== */
+
+:root {
+  --font-app: "Noto Sans Sinhala", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --primary: #1e3a8a;
+  --primary-dark: #0b193c;
+  --primary-light: #dbeafe;
+  --surface: #f8fafc;
+}
+
+html,
+body {
+  font-family: var(--font-app);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* Rich Dark Blue Top Header */
+.app-header {
+  background: linear-gradient(135deg, #0b193c 0%, #1e3a8a 100%);
+}
+
+/* Native mobile safe area support (notches & gesture bars) */
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+}
+
+/* On small mobile screens remove outer desktop margin/shadow */
+@media (max-width: 480px) {
+  body {
+    background-color: #f8fafc;
+  }
+  .app-shell {
+    box-shadow: none;
+  }
+}
+
+/* Smooth tab fade-in */
+.tab-panel {
+  animation: fadeSlideIn 160ms ease-out;
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Bottom Navigation Material 3 Active Pill */
+.nav-btn {
+  color: #64748b;
+}
+
+.nav-btn .nav-pill {
+  background-color: transparent;
+}
+
+.nav-btn.active {
+  color: #1e3a8a;
+}
+
+.nav-btn.active .nav-pill {
+  background-color: #dbeafe;
+  color: #1e3a8a;
+}
+
+.nav-btn:active .nav-pill {
+  transform: scale(0.94);
+}
+
+/* Attendance Toggle Button tactile feedback */
+.attendance-toggle-btn {
+  min-width: 112px;
+  min-height: 46px;
+  transition: transform 110ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.attendance-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+/* Fee Toggle Button tactile feedback */
+.fee-toggle-btn {
+  min-width: 116px;
+  min-height: 48px;
+  transition: transform 110ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.fee-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+/* Bottom Sheet Modal Animation */
+.modal-backdrop:not(.hidden) {
+  animation: backdropFade 160ms ease-out;
+}
+
+.modal-backdrop:not(.hidden) .modal-sheet {
+  animation: sheetSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes backdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Toast visible state */
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Clean custom scrollbar for desktop preview */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+/* Make native date/month pickers comfortable to tap */
+input[type="date"],
+input[type="month"] {
+  min-height: 44px;
+  -webkit-appearance: none;
+}
+
+/* ==========================================================
+   Phase 3: Monthly Attendance Comparison Chart Styles
+   ========================================================== */
+.chart-scroll-area {
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.chart-bar-col {
+  min-width: 66px;
+  scroll-snap-align: start;
+  border-radius: 0.875rem;
+  border: 2px solid transparent;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 110ms ease, box-shadow 140ms ease;
+}
+
+.chart-bar-col:hover {
+  background-color: #f8fafc;
+}
+
+.chart-bar-col:active {
+  transform: scale(0.96);
+}
+
+.chart-bar-col.selected {
+  background-color: #eff6ff;
+  border-color: #2563eb;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.14);
+}
+
+.chart-bar-svg .bar-present-rect {
+  transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1), y 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.day-inspector-enter {
+  animation: fadeSlideIn 160ms ease-out;
+}
+
+/* ==========================================================
+   Dark Mode Theme (.dark on <html>)
+   Palette: Page #0f172a | Cards #1e293b | Borders #334155 | Text #f8fafc
+   ========================================================== */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #020617;
+  color: #f8fafc;
+}
+
+@media (max-width: 480px) {
+  html.dark body {
+    background-color: #0f172a;
+  }
+}
+
+html.dark #app-shell {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+/* Cards & Modal Sheets */
+html.dark .bg-white:not(#install-app-btn) {
+  background-color: #1e293b;
+}
+
+html.dark .modal-sheet {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+}
+
+/* Subtle Inner Surfaces */
+html.dark .bg-slate-50 {
+  background-color: #0f172a;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #263348;
+}
+
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover {
+  background-color: #334155;
+}
+
+html.dark .bg-blue-50,
+html.dark .bg-blue-50\/70 {
+  background-color: rgba(30, 58, 138, 0.38);
+}
+
+html.dark .hover\:bg-blue-100:hover {
+  background-color: rgba(30, 64, 175, 0.52);
+}
+
+/* Borders */
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-300 {
+  border-color: #334155;
+}
+
+html.dark .border-blue-100,
+html.dark .border-blue-100\/80,
+html.dark .border-blue-200 {
+  border-color: #1e40af;
+}
+
+/* High-Contrast Text Hierarchy */
+html.dark .text-slate-900 {
+  color: #f8fafc;
+}
+
+html.dark .text-slate-800 {
+  color: #f1f5f9;
+}
+
+html.dark .text-slate-700 {
+  color: #e2e8f0;
+}
+
+html.dark .text-slate-600 {
+  color: #cbd5e1;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8;
+}
+
+html.dark .text-blue-700,
+html.dark .text-blue-600 {
+  color: #93c5fd;
+}
+
+/* Form Controls (Inputs, Selects, Date & Month Pickers) */
+html.dark input:not([type="checkbox"]),
+html.dark select {
+  background-color: #0f172a;
+  border-color: #334155;
+  color: #f8fafc;
+  color-scheme: dark;
+}
+
+html.dark input:not([type="checkbox"]):focus,
+html.dark select:focus {
+  background-color: #0f172a;
+  border-color: #3b82f6;
+}
+
+html.dark input::placeholder {
+  color: #64748b;
+}
+
+html.dark input[type="checkbox"] {
+  background-color: #0f172a;
+  border-color: #475569;
+  accent-color: #3b82f6;
+}
+
+/* Emerald & Rose Semantic Badges / Buttons in Dark Mode */
+html.dark .bg-emerald-50 {
+  background-color: rgba(6, 78, 59, 0.48);
+}
+
+html.dark .bg-emerald-100 {
+  background-color: rgba(6, 95, 70, 0.62);
+}
+
+html.dark .hover\:bg-emerald-100:hover {
+  background-color: rgba(6, 95, 70, 0.72);
+}
+
+html.dark .border-emerald-100,
+html.dark .border-emerald-200 {
+  border-color: #065f46;
+}
+
+html.dark .text-emerald-800,
+html.dark .text-emerald-700,
+html.dark .text-emerald-600 {
+  color: #6ee7b7;
+}
+
+html.dark .bg-rose-50 {
+  background-color: rgba(136, 19, 55, 0.48);
+}
+
+html.dark .bg-rose-100 {
+  background-color: rgba(159, 18, 57, 0.6);
+}
+
+html.dark .hover\:bg-rose-100:hover,
+html.dark .hover\:bg-rose-50:hover {
+  background-color: rgba(159, 18, 57, 0.68);
+}
+
+html.dark .border-rose-200 {
+  border-color: #9f1239;
+}
+
+html.dark .text-rose-800,
+html.dark .text-rose-700,
+html.dark .text-rose-600 {
+  color: #fda4af;
+}
+
+html.dark .text-amber-600 {
+  color: #fcd34d;
+}
+
+/* Fixed Bottom Navigation Bar in Dark Mode */
+html.dark nav[role="tablist"] {
+  background-color: rgba(15, 23, 42, 0.96);
+  border-top-color: #334155;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.45);
+}
+
+html.dark .nav-btn {
+  color: #94a3b8;
+}
+
+html.dark .nav-btn.active {
+  color: #93c5fd;
+}
+
+html.dark .nav-btn.active .nav-pill {
+  background-color: rgba(30, 64, 175, 0.55);
+  color: #bfdbfe;
+}
+
+/* Fees Status Filter Active Pill in Dark Mode */
+html.dark .fee-filter-btn.bg-white {
+  background-color: #1e3a8a;
+  color: #f8fafc;
+}
+
+/* Daily Attendance Comparison Chart in Dark Mode */
+html.dark .chart-bar-col:hover {
+  background-color: #263348;
+}
+
+html.dark .chart-bar-col.selected {
+  background-color: rgba(30, 58, 138, 0.48);
+  border-color: #60a5fa;
+  box-shadow: 0 2px 12px rgba(59, 130, 246, 0.25);
+}
+
+html.dark .chart-bar-svg .bar-absent-rect {
+  fill: #881337;
+}
+
+html.dark .chart-bar-svg .bar-present-rect {
+  fill: #22c55e;
+}
+
+html.dark .chart-bar-svg .bar-outline-rect {
+  stroke: rgba(148, 163, 184, 0.45);
+}
+
+html.dark .chart-bar-col.selected .chart-bar-svg .bar-outline-rect {
+  stroke: #60a5fa;
+}
+
+html.dark #history-day-inspector {
+  background-color: #0f172a;
+  border-color: #1e40af;
+}
+
+/* Scrollbar thumb in Dark Mode */
+html.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+/* Toast border contrast in Dark Mode */
+html.dark #toast-inner {
+  border: 1px solid #334155;
+}

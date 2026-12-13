@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b193c"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="badge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Clipboard / Class Register -->
+  <rect x="120" y="108" width="240" height="304" rx="28" fill="#ffffff" opacity="0.96"/>
+  <rect x="182" y="84" width="116" height="44" rx="16" fill="#93c5fd"/>
+  <circle cx="240" cy="106" r="10" fill="#0b193c"/>
+  <!-- Checklist lines -->
+  <rect x="160" y="176" width="128" height="20" rx="10" fill="#cbd5e1"/>
+  <rect x="160" y="226" width="160" height="20" rx="10" fill="#cbd5e1"/>
+  <rect x="160" y="276" width="110" height="20" rx="10" fill="#cbd5e1"/>
+  <rect x="160" y="326" width="136" height="20" rx="10" fill="#cbd5e1"/>
+  <!-- Checkmark Badge -->
+  <circle cx="356" cy="352" r="82" fill="url(#badge)" stroke="#ffffff" stroke-width="14"/>
+  <path d="M318 352 L344 378 L396 322" fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
